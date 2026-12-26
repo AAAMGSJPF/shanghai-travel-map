@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a171d">
+  <meta name="color-scheme" content="dark">
+  <title>上海漫游 · 轨迹与影像</title>
+  <link rel="stylesheet" href="assets/vendor/leaflet.css">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div id="app">
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="sidebar" id="sidebar" aria-label="上海行程导航">
+    <header class="brand">
+      <div class="brand-topline">
+        <span class="eyebrow">SHANGHAI · AUG 2026</span>
+        <button class="icon-btn sidebar-close" id="drawerClose" aria-label="收起侧栏" title="收起侧栏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <h1>上海漫游<br><em>轨迹与影像</em></h1>
+      <p class="brand-lead">十二段步行，从静安到外滩。沿着卫星图上的轨迹，打开当时拍下的照片和视频。</p>
+      <div class="stats" aria-label="内容统计">
+        <div><b id="statRoutes">12</b><span>段步行轨迹</span></div>
+        <div><b id="statPhotos">403</b><span>张实拍照片</span></div>
+        <div><b id="statVideos">22</b><span>段现场视频</span></div>
+      </div>
+    </header>
+    <div class="tabs" role="tablist" aria-label="浏览方式">
+      <button class="tab is-active" id="tabRoutes" role="tab" aria-selected="true" aria-controls="panelRoutes" data-tab="routes">轨迹时间线</button>
+      <button class="tab" id="tabPlaces" role="tab" aria-selected="false" aria-controls="panelPlaces" data-tab="places">影像地点 <span class="tab-count" id="placeTabCount">18</span></button>
+    </div>
+    <div class="sidebar-scroll" id="sidebarScroll">
+      <section id="panelRoutes" role="tabpanel" aria-labelledby="tabRoutes">
+        <div class="date-divider"><span>08.22</span><i></i><span>周六</span></div>
+        <div id="routesAug22" class="route-list"></div>
+        <div class="date-divider"><span>08.23</span><i></i><span>周日</span></div>
+        <div id="routesAug23" class="route-list"></div>
+      </section>
+      <section id="panelPlaces" role="tabpanel" aria-labelledby="tabPlaces" hidden>
+        <p class="section-hint">按拍摄时间排序。点开地点，查看这里拍下的全部照片与视频。</p>
+        <div id="placesList" class="place-list"></div>
+      </section>
+    </div>
+    <footer class="sidebar-foot">
+      <span>轨迹由截图重绘 · 不是原始 GPS 文件</span>
+      <button class="text-btn" id="aboutOpen">数据说明</button>
+    </footer>
+  </aside>
+
+  <main class="map-wrap" id="mapWrap">
+    <div id="map" role="application" aria-label="上海卫星轨迹地图"></div>
+    <div class="topbar">
+      <button class="menu-btn glass-btn" id="drawerOpen" aria-label="打开行程列表">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+        <span>行程</span>
+      </button>
+      <div class="map-chip"><span class="live-dot"></span><span>卫星影像</span><i></i><span>上海 · 2026 夏</span></div>
+      <div class="top-actions">
+        <button class="glass-btn" id="labelsToggle" aria-pressed="false" title="按需显示或隐藏路名标注">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7-3 9 5-8 4-8-6zm3 5v8m6-4v6m5-7v7"/></svg><span>路名</span>
+        </button>
+        <button class="glass-btn" id="overviewTop" title="回到十二段轨迹总览">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>全城总览</span>
+        </button>
+      </div>
+    </div>
+    <div class="map-legend" aria-hidden="true">
+      <span><i class="legend-line"></i>步行轨迹</span>
+      <span><i class="legend-pin"></i>可点开的影像地点</span>
+      <span class="legend-note">10 张详情图描线 · 2 段仅起终点示意</span>
+    </div>
+    <div class="offline-hint" id="offlineHint" role="status" hidden>
+      <b>卫星底图未加载</b><span>请检查网络后刷新；已下载的相册、照片和视频预览仍可离线打开。</span>
+    </div>
+    <div class="map-brief" id="mapBrief" aria-live="polite" hidden></div>
+  </main>
+</div>
+
+<!-- 地点相册 -->
+<div class="modal" id="galleryModal" hidden>
+  <div class="modal-backdrop" data-close-gallery></div>
+  <section class="gallery-dialog" role="dialog" aria-modal="true" aria-labelledby="galleryTitle" tabindex="-1">
+    <header class="gallery-head">
+      <div class="gallery-title-wrap">
+        <span class="modal-kicker">影像地点 <i>/</i> <span id="galleryKind">相册</span></span>
+        <h2 id="galleryTitle">地点</h2>
+        <p id="galleryMeta"></p>
+      </div>
+      <button class="round-close" data-close-gallery aria-label="关闭相册" title="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="gallery-tools" id="galleryTools"></div>
+    <input type="file" id="addMediaInput" multiple accept="image/*,video/*" aria-label="选择要添加到当前地点的照片或视频" hidden>
+    <div class="gallery-scroll" id="galleryScroll">
+      <div class="media-grid" id="mediaGrid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 单张照片 / 视频查看器 -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="影像查看器">
+  <div class="light-top">
+    <div class="light-caption-top"><span id="lightPlace"></span><span class="light-dot"></span><span id="lightWhen"></span></div>
+    <button class="round-close light-close" id="lightClose" aria-label="关闭查看器" title="关闭（Esc）">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="light-stage" id="lightStage">
+    <button class="light-nav light-prev" id="lightPrev" aria-label="上一个" title="上一个（←）">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="light-content" id="lightContent"></div>
+    <button class="light-nav light-next" id="lightNext" aria-label="下一个" title="下一个（→）">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="light-bottom">
+    <span id="lightCounter"></span>
+    <button type="button" class="light-remove" id="lightRemove" hidden>移除这条本机影像</button>
+    <span id="lightHint">方向键切换 · Esc 关闭</span>
+  </div>
+</div>
+
+<!-- 数据说明 -->
+<div class="modal" id="aboutModal" hidden>
+  <div class="modal-backdrop" data-close-about></div>
+  <section class="about-dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" tabindex="-1">
+    <header class="about-head">
+      <div><span class="modal-kicker">关于这张地图</span><h2 id="aboutTitle">怎么读这份足迹</h2></div>
+      <button class="round-close" data-close-about aria-label="关闭说明"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="about-body">
+      <div class="about-lead">把截屏里的路线、照片里的定位、视频里的当时，放回同一张上海卫星图上。</div>
+      <h3>① 轨迹：截图重绘，不是原始 GPS</h3>
+      <p>原始材料是 <b>1 张轨迹总览 + 10 张步行详情截图</b>。详情图中的橙色路线按像素描出后，用同时段照片的 EXIF 位置及地标坐标校准到地图。</p>
+      <ul>
+        <li><b>2 段只有起终点</b>：8 月 22 日 11:58 与 8 月 23 日 23:29 只有总览记录，地图用<strong>虚线</strong>连接示意，不能当成真实走法。</li>
+        <li><b>10 段为近似重绘</b>：被气泡、图钉遮住的短段用直线补齐；直接印在截图上的距离、时长、平均速度保留原值，没有用来反推精确路线。</li>
+        <li>底图坐标采用高德 GCJ-02，照片 EXIF 的 WGS-84 已转换后落点；两者均向高德卫星瓦片对齐。</li>
+      </ul>
+      <h3>② 照片：位置来自 EXIF GPS</h3>
+      <p><b>400 张</b>上海行程内的实拍照片带有 GPS，经位置聚类和人工校正归为 <b>18 个地点</b>；另有 <b>3 张</b>浦东机场连拍缺失定位，按相邻时间与拍摄内容并入机场相册。其中 24 张原始 EXIF 定位在上海科技馆附近，经现场确认实际拍于<b>米哈游英业达园区</b>，已并入该地点并改用园区坐标；原始 EXIF 仍保留在元数据中。照片时间均为 EXIF 的本地拍摄时间（UTC+8）。</p>
+      <h3>③ 视频：现场短视频 + 720p 预览</h3>
+      <p><b>22 段</b>现场视频纳入相册，其中 21 段带位置标签；1 段微信短视频无定位，按相邻照片与画面并入静安体育中心。为便于浏览器直接播放，另生成 720p H.264/AAC 预览，原始 4K/HEVC 文件没有改动。</p>
+      <h3>④ 哪些素材没有上图</h3>
+      <p>素材夹共 491 个文件。54 张非实拍截图/导出图、9 张上海以外行程照片、2 段屏幕录制和 1 段外地视频（共 66 件）未放进地点相册；其中 3 段视频是屏幕录制，不属于现场拍摄。</p>
+      <h3>⑤ 打开方式</h3>
+      <p>用电脑或手机的现代浏览器直接打开 <code>index.html</code>。相册与照片预览不依赖网络；<b>卫星底图与路名瓦片需要联网</b>，由浏览器向高德地图加载。本页不含任何 API key。</p>
+      <h3>⑥ 添加自己的照片 / 视频</h3>
+      <p>打开任意地点相册，点「添加照片 / 视频」即可把本机的照片或视频加入该地点。浏览器会先校验文件能否解码，再保存到这个浏览器（IndexedDB）中；刷新或重新打开页面仍会显示，手动加入的条目带「手动加入」标记。这些内容<b>只保存在当前电脑的当前浏览器</b>，不会写回原始素材目录、不会上传，也不会随文件复制给其他设备。可随时移除手动加入的条目；移除只影响本机浏览器里的副本。</p>
+      <p>照片上限 50 MB、视频上限 1 GB，实际还受浏览器可用存储空间限制。网页不能解码的格式（例如部分 HEIC HEVC 文件）会被跳过并给出提示。原始 403 张照片和 22 段视频的内置统计不受其他浏览器中手动添加的影响。</p>
+      <div class="about-foot">地图底图：高德地图卫星影像／路网标注 · 地点名称参考 OpenStreetMap 与照片画面 · 轨迹、统计原值来自高德历史截图</div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/leaflet.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
