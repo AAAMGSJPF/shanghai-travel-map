@@ -15,6 +15,8 @@
   --radius: 18px;
   --shadow: 0 22px 70px rgba(0, 0, 0, .42);
   --sidebar-w: 392px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
   --font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   --num: "Bahnschrift", "DIN Alternate", "Segoe UI", var(--font);
 }
@@ -305,6 +307,55 @@ body.has-brief .map-legend { opacity:0; pointer-events:none; }
 .toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,15px); background:#132a30; border:1px solid var(--line-strong); color:#edf4ec; padding:10px 16px; border-radius:12px; z-index:5000; opacity:0; pointer-events:none; transition:opacity .22s, transform .22s; font-size:12px; box-shadow:var(--shadow); max-width:90vw; }
 .toast.is-show { opacity:1; transform:translate(-50%,0); }
 
+/* ——— 动效：克制的入场、定位与切换反馈 ——— */
+@keyframes chromeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+@keyframes riseIn { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:none; } }
+@keyframes cardIn { from { opacity:0; transform:translateY(9px) scale(.988); } to { opacity:1; transform:none; } }
+@keyframes placeIn { from { opacity:0; translate:8px 0; } to { opacity:1; translate:0 0; } }
+@keyframes tileIn { from { opacity:0; translate:0 8px; scale:.965; } to { opacity:1; translate:0 0; scale:1; } }
+@keyframes dialogIn { from { opacity:0; transform:translateY(16px) scale(.975); } to { opacity:1; transform:none; } }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes lightMediaIn { from { opacity:0; transform:scale(.975) translateY(5px); } to { opacity:1; transform:none; } }
+@keyframes pinDrop { from { opacity:0; transform:translateY(-13px) scale(.62); } to { opacity:1; transform:none; } }
+.brand { animation:chromeIn .56s var(--ease-out) both; }
+.tabs { animation:chromeIn .5s .08s var(--ease-out) both; }
+.sidebar-foot { animation:fadeIn .5s .18s ease both; }
+.topbar { animation:chromeIn .54s .06s var(--ease-out) both; }
+.map-legend { animation:riseIn .52s .22s var(--ease-out) both; }
+.leaflet-top.leaflet-right { animation:chromeIn .5s .16s var(--ease-out) both; }
+.leaflet-bottom.leaflet-right { animation:fadeIn .5s .3s ease both; }
+.route-entry { animation:cardIn .46s var(--ease-out) both; animation-delay:calc(75ms + var(--i, 0) * 26ms); }
+.route-list > .date-divider { animation:riseIn .42s var(--ease-out) both; animation-delay:calc(55ms + var(--i, 0) * 26ms); }
+.place-item { animation:placeIn .44s var(--ease-out) both; animation-delay:calc(50ms + var(--i, 0) * 24ms); }
+.place-item:hover { transform:translateX(3px); }
+.route-card { transition:background .24s var(--ease-out), border-color .24s var(--ease-out), transform .3s var(--ease-spring), box-shadow .3s var(--ease-out); }
+.route-card::before { transition:width .24s var(--ease-out), box-shadow .24s ease; }
+.route-card:hover { transform:translateX(2px); }
+.route-card:hover::before, .route-card.is-selected::before { width:4px; box-shadow:0 0 14px var(--c); }
+.route-card.is-selected { transform:translateX(2px); }
+.route-card:active { transform:translateX(2px) scale(.992); }
+.route-facts.ride-facts span { white-space:nowrap; }
+.route-facts.ride-facts b { color:var(--c); }
+.mode-ride .route-card { background:linear-gradient(105deg, color-mix(in srgb, var(--c) 8%, transparent), rgba(255,255,255,.03) 65%); }
+.mode-ride .route-schematic { color:#d9cad9; border-color:rgba(255,141,172,.24); background:rgba(255,141,172,.065); }
+.route-schematic { line-height:1.55; white-space:normal; }
+.leaflet-overlay-pane svg path { transition:stroke-opacity .34s var(--ease-out), stroke-width .28s var(--ease-out); }
+.selected-marker-icon .marker-start, .selected-marker-icon .marker-end { animation:pinDrop .46s var(--ease-spring) both; transform-origin:center bottom; }
+.place-marker { transition:transform .3s var(--ease-spring), opacity .24s ease, box-shadow .3s var(--ease-out); }
+.modal-backdrop { animation:fadeIn .3s ease both; }
+.gallery-dialog, .about-dialog { animation:dialogIn .46s var(--ease-out) both; }
+.media-tile { animation:tileIn .42s var(--ease-out) both; animation-delay:calc(45ms + var(--i, 0) * 20ms); }
+.media-tile:active { transform:translateY(0) scale(.982); transition-duration:.1s; }
+.filter-chip, .add-media-btn { transition:background .22s var(--ease-out), color .22s ease, border-color .22s ease, transform .18s var(--ease-spring); }
+.filter-chip:active, .add-media-btn:active { transform:scale(.95); }
+.glass-btn, .menu-btn, .text-btn, .icon-btn, .round-close { transition:background .22s var(--ease-out), color .22s ease, border-color .22s ease, transform .22s var(--ease-spring), box-shadow .25s ease; }
+.glass-btn:active, .menu-btn:active, .icon-btn:active { transform:scale(.955); }
+.lightbox { animation:fadeIn .26s ease both; }
+.light-content > img, .light-content > video { animation:lightMediaIn .34s var(--ease-out) both; }
+.light-remove { transition:background .22s var(--ease-out), border-color .22s ease, transform .2s var(--ease-spring); }
+.light-remove:active { transform:scale(.96); }
+.toast { transition:opacity .24s ease, transform .34s var(--ease-spring); }
+
 /* ——— 响应式 ——— */
 @media (max-width: 1040px) and (min-width: 861px) {
   :root { --sidebar-w: 350px; }
@@ -366,5 +417,5 @@ body.has-brief .map-legend { opacity:0; pointer-events:none; }
   .sidebar-scroll { padding-top:12px; } .map-legend .legend-note { display:none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.001ms !important; animation-delay:0ms !important; transition-duration:.001ms !important; transition-delay:0ms !important; }
 }

@@ -10,7 +10,8 @@
     camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"/><circle cx="12" cy="13.4" r="3.1"/></svg>',
     video: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11v12H4z"/><path d="M15 10l5-3v10l-5-3"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7V5z"/></svg>',
-    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l1.7-5.1A2 2 0 0 1 7.6 8.5h8.8a2 2 0 0 1 1.9 1.4L20 15v4h-2.5v-1.8h-11V19H4v-4z"/><path d="M5.8 15h12.4M8 11.3h8"/><circle cx="7.5" cy="15.2" r=".6"/><circle cx="16.5" cy="15.2" r=".6"/></svg>'
   };
   const state = { selected:null, galleryPlace:null, galleryFilter:'all', galleryItems:[], lightItems:[], lightIndex:0, labels:false };
   const local = { ready:false, unavailable:null, importJob:null, feedback:null, urls:new Map() };
@@ -45,19 +46,26 @@
   DATA.tracks.forEach((t, idx) => { routeMeta[t.id] = { track:t, idx:idx+1, color:THEME[t.theme] || '#ffc85e' }; });
 
   function baselineStyle(t) {
-    return { color:THEME[t.theme] || '#ffc85e', weight:4, opacity:1, lineCap:'round', lineJoin:'round', dashArray: t.detail ? null : '3 9', className:'route-core' };
+    const ride = t.mode === 'ride';
+    return { color:THEME[t.theme] || '#ffc85e', weight:ride ? 3 : 4, opacity:ride ? .82 : 1, lineCap:'round', lineJoin:'round', dashArray: t.detail ? null : (ride ? '2 10' : '3 9'), className:'route-core' + (ride ? ' route-ride' : '') };
+  }
+  function tooltipTag(t, idx) {
+    const no = (idx < 10 ? '0' : '') + idx;
+    const kind = t.mode === 'ride' ? 'TRIP ' : 'ROUTE ';
+    const tail = t.detail ? '' : (t.mode === 'ride' ? ' · 订单起终点示意' : t.mode === 'drive' ? ' · 驾车起终点示意' : ' · 仅起终点示意');
+    return '<b>' + kind + no + ' · ' + esc(t.time) + '</b> ' + esc(t.short) + tail;
   }
   DATA.tracks.forEach(t => {
     const meta = routeMeta[t.id];
     const line = L.polyline(t.routeGcj, baselineStyle(t));
-    line.bindTooltip('<b>' + (meta.idx < 10 ? '0' : '') + meta.idx + ' · ' + esc(t.time) + '</b> ' + esc(t.short) + (t.detail ? '' : ' <span style="color:#ffcf85">仅起终点示意</span>'), { sticky:true, direction:'top', className:'trip-tip', opacity:1 });
+    line.bindTooltip(tooltipTag(t, meta.idx), { sticky:true, direction:'top', className:'trip-tip', opacity:1 });
     line.on('click', () => selectRoute(t.id, true, true));
     line.addTo(routesGroup);
     if (line.getElement()) line.getElement().dataset.routeLine = t.id;
     routeLayers[t.id] = line;
     // 细线好看但不好按：叠加一条透明的宽线，增大地图上选中路线的可点范围。
     const hit = L.polyline(t.routeGcj, { color:'#000', opacity:.001, weight:18, lineCap:'round', lineJoin:'round', className:'route-hit' });
-    hit.bindTooltip('<b>' + (meta.idx < 10 ? '0' : '') + meta.idx + ' · ' + esc(t.time) + '</b> ' + esc(t.short) + ' · 点击选中这段', { sticky:true, direction:'top', className:'trip-tip', opacity:1 });
+    hit.bindTooltip(tooltipTag(t, meta.idx) + ' · 点击选中这段', { sticky:true, direction:'top', className:'trip-tip', opacity:1 });
     hit.on('click', () => selectRoute(t.id, true, true));
     hit.addTo(routesGroup);
     if (hit.getElement()) hit.getElement().dataset.routeLine = t.id;
@@ -96,6 +104,7 @@
 
   // ————————————————————————————— 侧栏：轨迹卡片 —————————————————————————————
   function factHtml(t) {
+    if (t.mode === 'ride') return '<div class="route-facts ride-facts"><span><b>' + esc(t.price) + '</b></span><span><b>' + esc(t.orderStatus) + '</b></span><span><b>' + esc(t.membershipGrowth.replace('本单成长值','成长值 ')) + '</b></span></div>';
     return '<div class="route-facts"><span><b>' + esc(t.distance) + '</b></span><span><b>' + esc(t.duration) + '</b></span><span><b>' + esc(t.speed) + '</b></span></div>';
   }
   let routesDate = '';
@@ -108,23 +117,28 @@
       const divider = document.createElement('div');
       divider.className = 'date-divider';
       divider.innerHTML = '<span>' + esc(t.date.slice(5).replace('-','.')) + '</span><i></i><span>' + weekdayNames[new Date(t.date + 'T12:00:00').getDay()] + '</span>';
+      divider.style.setProperty('--i', Math.min(idx, 8));
       routesList.appendChild(divider);
     }
     const entry = document.createElement('div');
-    entry.className = 'route-entry theme-' + t.theme;
+    entry.className = 'route-entry theme-' + t.theme + (t.mode ? ' mode-' + t.mode : '');
+    entry.style.setProperty('--i', Math.min(idx, 12));
     entry.id = 'entry-' + t.id;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'route-card theme-' + t.theme;
     button.dataset.route = t.id;
     button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label', t.time + '，' + (t.mode === 'drive' ? '驾车，' : '步行，') + t.title + '，' + t.start + '到' + t.end + '，' + t.distance + '，' + t.duration);
+    const modeLabel = t.mode === 'drive' ? '驾车' : t.mode === 'ride' ? '顺风车订单' : '步行';
+    const ariaFacts = t.mode === 'ride' ? t.price + '，' + t.orderStatus + (t.refundStatus ? '，' + t.refundStatus : '') : t.distance + '，' + t.duration;
+    button.setAttribute('aria-label', t.time + '，' + modeLabel + '，' + t.title + '，' + t.start + '到' + t.end + '，' + ariaFacts);
+    const noLabel = t.mode === 'ride' ? 'TRIP ' : 'ROUTE ';
     button.innerHTML =
-      '<div class="route-card-top"><span class="route-time">' + esc(t.date.slice(5)) + ' · ' + esc(t.time) + '</span><span class="route-arrow">/</span><span class="route-no">ROUTE ' + (meta.idx < 10 ? '0' : '') + meta.idx + '</span></div>' +
+      '<div class="route-card-top"><span class="route-time">' + esc(t.date.slice(5)) + ' · ' + esc(t.time) + '</span><span class="route-arrow">/</span><span class="route-no">' + noLabel + (meta.idx < 10 ? '0' : '') + meta.idx + '</span></div>' +
       '<div class="route-title">' + esc(t.title) + '</div>' +
       '<div class="route-path-mini"><span><i class="start-dot"></i>' + esc(t.start) + '</span><span><i class="end-dot"></i>' + esc(t.end) + '</span></div>' +
       factHtml(t) +
-      (!t.detail ? '<span class="route-schematic">◇ ' + (t.mode === 'drive' ? '驾车记录 · 仅总览 · 最快 ' + esc(t.maxSpeed) + ' · 预估油费 ' + esc(t.fuelCost) : '仅总览记录') + ' · 虚线为起终点示意</span>' : '');
+      (!t.detail ? '<span class="route-schematic">◇ ' + (t.mode === 'ride' ? '顺风车订单' + (t.refundStatus ? ' · ' + esc(t.refundStatus) : '') + ' · 无行驶轨迹 · 虚线仅示意起终点' : t.mode === 'drive' ? '驾车记录 · 仅总览 · 最快 ' + esc(t.maxSpeed) + ' · 预估油费 ' + esc(t.fuelCost) + ' · 虚线为起终点示意' : '仅总览记录 · 虚线为起终点示意') + '</span>' : '');
     button.addEventListener('click', () => selectRoute(t.id, true, false));
     button.addEventListener('mouseenter', () => { if (!state.selected && routeLayers[t.id]) routeLayers[t.id].setStyle({weight:5.2, opacity:1}); });
     button.addEventListener('mouseleave', () => { if (!state.selected && routeLayers[t.id]) routeLayers[t.id].setStyle(baselineStyle(t)); });
@@ -175,9 +189,11 @@
     const places = t.nearby.map(id=>DATA.places.find(p=>p.id===id)).filter(Boolean);
     const brief = $('#mapBrief');
     brief.style.setProperty('--c', meta.color);
+    const kind = t.mode === 'ride' ? 'TRIP ' : 'ROUTE ';
+    const facts = t.mode === 'ride' ? (t.service + ' · ' + t.price + (t.refundStatus ? '（' + t.refundStatus + '）' : '') + ' · ' + t.start + ' → ' + t.end) : (t.distance + ' · ' + t.duration + ' · ' + t.speed + ' · ' + t.start + ' → ' + t.end);
     brief.innerHTML =
       '<div class="brief-badge">' + meta.idx + '</div>' +
-      '<div class="brief-copy"><div class="brief-kicker">ROUTE ' + (meta.idx<10?'0':'') + meta.idx + ' · ' + esc(t.date.slice(5)) + ' ' + esc(t.time) + '</div><div class="brief-title">' + esc(t.title) + '</div><div class="brief-facts">' + esc(t.distance) + ' · ' + esc(t.duration) + ' · ' + esc(t.speed) + ' · ' + esc(t.start) + ' → ' + esc(t.end) + '</div></div>' +
+      '<div class="brief-copy"><div class="brief-kicker">' + kind + (meta.idx<10?'0':'') + meta.idx + ' · ' + esc(t.date.slice(5)) + ' ' + esc(t.time) + '</div><div class="brief-title">' + esc(t.title) + '</div><div class="brief-facts">' + esc(facts) + '</div></div>' +
       '<div class="brief-actions">' + places.slice(0,2).map(p=>'<button type="button" class="brief-near" data-brief-place="' + p.id + '">看影像 · ' + esc(p.name) + '</button>').join('') + '<button type="button" class="brief-close" id="briefClose" aria-label="取消选中，回到总览" title="回到总览">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
     brief.hidden = false;
     $('#briefClose').addEventListener('click', () => clearSelection(true));
@@ -192,9 +208,10 @@
   }
   function buildPlaceList() {
     const wrap = $('#placesList');
-    DATA.places.forEach(p => {
+    DATA.places.forEach((p, index) => {
       const b = document.createElement('button');
       b.type='button'; b.className='place-item'; b.dataset.placeId=p.id;
+      b.style.setProperty('--i', Math.min(index,12));
       b.innerHTML = '<span class="place-thumb"><img src="' + p.cover + '" alt="" loading="lazy"></span><span class="place-copy"><span class="place-name">' + esc(p.name) + '</span><span class="place-sub">' + esc(timeRange(p)) + ' · ' + esc(p.kind) + '</span></span><span class="place-side"><span class="place-total">' + p.count + ' 张/段</span>' + (p.videos ? '<span class="place-video-flag">含 ' + p.videos + ' 段视频</span>' : '') + '</span>';
       b.addEventListener('click', () => openGallery(p.id));
       wrap.appendChild(b);
@@ -295,7 +312,7 @@
       const thumbHtml = m.thumb
         ? '<img src="' + esc(m.thumb) + '" alt="' + esc(m.placeName + ' ' + m.date + ' ' + m.time) + '" loading="lazy" decoding="async">'
         : '<span class="tile-placeholder" aria-hidden="true">' + ICON.video + '</span>';
-      return '<button type="button" class="media-tile' + (isV?' is-video':'') + '" data-index="' + index + '" aria-label="' + esc(label) + '">' +
+      return '<button type="button" class="media-tile' + (isV?' is-video':'') + '" style="--i:' + Math.min(index,12) + '" data-index="' + index + '" aria-label="' + esc(label) + '">' +
         thumbHtml + (m.manual ? '<span class="tile-manual">手动加入</span>' : '') +
         '<span class="tile-shade"></span><span class="tile-when">' + esc(m.date.replace('-','.')) + ' ' + esc(m.time) + '</span>' +
         '<span class="tile-type">' + (isV ? ICON.video + ' ' + esc(m.duration) : ICON.camera + ' 照片') + '</span>' +
