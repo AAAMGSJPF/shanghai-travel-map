@@ -308,12 +308,12 @@
     if (!items.length) { grid.innerHTML = '<div class="gallery-empty">这个筛选下没有影像。</div>'; return; }
     grid.innerHTML = items.map((m,index) => {
       const isV = m.kind === 'video';
-      const label = m.date.replace('-','.') + ' ' + m.time + (isV ? '，播放视频 ' + m.duration : '，查看照片') + (m.manual ? '，手动加入' : '');
+      const label = m.date.replace('-','.') + ' ' + m.time + (isV ? '，播放视频 ' + m.duration : '，查看照片') + (m.manual ? '，手动加入' : '') + (m.graded ? '，相机 RAW 调色成片' : '');
       const thumbHtml = m.thumb
         ? '<img src="' + esc(m.thumb) + '" alt="' + esc(m.placeName + ' ' + m.date + ' ' + m.time) + '" loading="lazy" decoding="async">'
         : '<span class="tile-placeholder" aria-hidden="true">' + ICON.video + '</span>';
       return '<button type="button" class="media-tile' + (isV?' is-video':'') + '" style="--i:' + Math.min(index,12) + '" data-index="' + index + '" aria-label="' + esc(label) + '">' +
-        thumbHtml + (m.manual ? '<span class="tile-manual">手动加入</span>' : '') +
+        thumbHtml + (m.manual ? '<span class="tile-manual">手动加入</span>' : '') + (m.graded ? '<span class="tile-graded">相机调色</span>' : '') +
         '<span class="tile-shade"></span><span class="tile-when">' + esc(m.date.replace('-','.')) + ' ' + esc(m.time) + '</span>' +
         '<span class="tile-type">' + (isV ? ICON.video + ' ' + esc(m.duration) : ICON.camera + ' 照片') + '</span>' +
         (isV ? '<span class="play-badge">' + ICON.play + '</span>' : '') + '</button>';
@@ -669,14 +669,16 @@
       lightContent.appendChild(v); currentVideo = v;
       const p = v.play(); if (p && p.catch) p.catch(()=>{});
     } else {
-      const img = document.createElement('img'); img.src = m.src; img.alt = m.placeName + ' · ' + formatTaken(m.taken) + (m.manual ? ' 手动加入的照片' : ' 的实拍照片'); img.decoding = 'async';
+      const img = document.createElement('img'); img.src = m.src; img.alt = m.placeName + ' · ' + formatTaken(m.taken) + (m.manual ? ' 手动加入的照片' : m.graded ? ' 的相机调色照片' : ' 的实拍照片'); img.decoding = 'async';
       lightContent.appendChild(img);
     }
     $('#lightPlace').textContent = m.placeName;
-    $('#lightWhen').textContent = m.manual
+    $('#lightWhen').textContent = m.graded
+      ? formatTaken(m.taken) + ' · 相机 RAW 调色 · ' + m.camera + ' · ISO ' + m.iso + ' · ' + m.focal + 'mm · ' + m.exposure + 's'
+      : m.manual
       ? formatTaken(m.taken) + ' · 手动加入的' + (m.kind === 'video' ? '视频' : '照片')
       : formatTaken(m.taken) + ' · ' + (m.kind === 'video' ? '现场视频 ' + m.duration : '实拍照片' + (m.camera ? ' · ' + m.camera : ''));
-    $('#lightCounter').textContent = (i+1) + ' / ' + items.length + (m.kind==='video' && !m.manual ? ' · 720p 网页预览' : m.manual ? ' · 仅当前浏览器' : '');
+    $('#lightCounter').textContent = (i+1) + ' / ' + items.length + (m.kind==='video' && !m.manual ? ' · 720p 网页预览' : m.manual ? ' · 仅当前浏览器' : m.graded ? ' · 已调色' : '');
     const remove = $('#lightRemove'); remove.hidden = !m.manual; remove.disabled = false;
     $('#lightHint').textContent = '方向键切换 · Esc 关闭';
     $('#lightPrev').disabled = items.length < 2; $('#lightNext').disabled = items.length < 2;
