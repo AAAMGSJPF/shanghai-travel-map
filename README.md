@@ -1,6 +1,6 @@
 # 上海漫游 · 轨迹与影像
 
-在线浏览：https://aaamgspfj.github.io/shanghai-travel-map/
+在线浏览：https://aaamgsjpf.github.io/shanghai-travel-map/
 
 12 段上海步行轨迹、18 个影像地点、403 张照片和 22 段视频预览。
 
