@@ -98,8 +98,18 @@
   function factHtml(t) {
     return '<div class="route-facts"><span><b>' + esc(t.distance) + '</b></span><span><b>' + esc(t.duration) + '</b></span><span><b>' + esc(t.speed) + '</b></span></div>';
   }
+  let routesDate = '';
+  const weekdayNames = ['周日','周一','周二','周三','周四','周五','周六'];
   DATA.tracks.forEach((t, idx) => {
     const meta = routeMeta[t.id];
+    const routesList = $('#routesList');
+    if (t.date !== routesDate) {
+      routesDate = t.date;
+      const divider = document.createElement('div');
+      divider.className = 'date-divider';
+      divider.innerHTML = '<span>' + esc(t.date.slice(5).replace('-','.')) + '</span><i></i><span>' + weekdayNames[new Date(t.date + 'T12:00:00').getDay()] + '</span>';
+      routesList.appendChild(divider);
+    }
     const entry = document.createElement('div');
     entry.className = 'route-entry theme-' + t.theme;
     entry.id = 'entry-' + t.id;
@@ -108,13 +118,13 @@
     button.className = 'route-card theme-' + t.theme;
     button.dataset.route = t.id;
     button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label', t.time + '，' + t.title + '，' + t.start + '到' + t.end + '，' + t.distance + '，' + t.duration);
+    button.setAttribute('aria-label', t.time + '，' + (t.mode === 'drive' ? '驾车，' : '步行，') + t.title + '，' + t.start + '到' + t.end + '，' + t.distance + '，' + t.duration);
     button.innerHTML =
       '<div class="route-card-top"><span class="route-time">' + esc(t.date.slice(5)) + ' · ' + esc(t.time) + '</span><span class="route-arrow">/</span><span class="route-no">ROUTE ' + (meta.idx < 10 ? '0' : '') + meta.idx + '</span></div>' +
       '<div class="route-title">' + esc(t.title) + '</div>' +
       '<div class="route-path-mini"><span><i class="start-dot"></i>' + esc(t.start) + '</span><span><i class="end-dot"></i>' + esc(t.end) + '</span></div>' +
       factHtml(t) +
-      (!t.detail ? '<span class="route-schematic">◇ 仅总览记录 · 虚线为起终点示意</span>' : '');
+      (!t.detail ? '<span class="route-schematic">◇ ' + (t.mode === 'drive' ? '驾车记录 · 仅总览 · 最快 ' + esc(t.maxSpeed) + ' · 预估油费 ' + esc(t.fuelCost) : '仅总览记录') + ' · 虚线为起终点示意</span>' : '');
     button.addEventListener('click', () => selectRoute(t.id, true, false));
     button.addEventListener('mouseenter', () => { if (!state.selected && routeLayers[t.id]) routeLayers[t.id].setStyle({weight:5.2, opacity:1}); });
     button.addEventListener('mouseleave', () => { if (!state.selected && routeLayers[t.id]) routeLayers[t.id].setStyle(baselineStyle(t)); });
@@ -122,19 +132,19 @@
     const related = document.createElement('div');
     related.className = 'related';
     related.hidden = true;
-    related.innerHTML = '<span class="near-label">这段附近的地点相册</span>' + t.nearby.map(pid => {
+    related.innerHTML = t.nearby.length ? '<span class="near-label">这段附近的地点相册</span>' + t.nearby.map(pid => {
       const p = DATA.places.find(x => x.id === pid);
       return p ? '<button type="button" data-related-place="' + p.id + '">' + ICON.camera + esc(p.name) + ' <span style="opacity:.6">' + p.count + '</span></button>' : '';
-    }).join('');
+    }).join('') : '';
     related.addEventListener('click', e => { const b = e.target.closest('[data-related-place]'); if (b) openGallery(b.dataset.relatedPlace); });
     entry.appendChild(related);
-    $(t.date === '2026-08-22' ? '#routesAug22' : '#routesAug23').appendChild(entry);
+    routesList.appendChild(entry);
   });
 
   function selectRoute(id, fly, fromMap) {
     const meta = routeMeta[id]; if (!meta) return;
     state.selected = id;
-    $$('.route-card').forEach(b => { const on = b.dataset.route === id; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const rel = b.parentElement.querySelector('.related'); if (rel) rel.hidden = !on; });
+    $$('.route-card').forEach(b => { const on = b.dataset.route === id; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const rel = b.parentElement.querySelector('.related'); if (rel) rel.hidden = !on || !rel.childElementCount; });
     DATA.tracks.forEach(t => routeLayers[t.id].setStyle(t.id === id ? Object.assign({}, baselineStyle(t), {opacity:0}) : Object.assign({}, baselineStyle(t), {opacity:.2, weight:2.3})));
     selectedGroup.clearLayers();
     const t=meta.track, coords=t.routeGcj, color=meta.color;
@@ -192,6 +202,7 @@
   }
   buildPlaceList();
   $('#statRoutes').textContent = DATA.meta.routeCount;
+  $('#legendNote').textContent = DATA.meta.routeDetailCount + ' 张详情图描线 · ' + (DATA.meta.routeCount - DATA.meta.routeDetailCount) + ' 段仅起终点示意';
   $('#statPhotos').textContent = DATA.meta.photoCount;
   $('#statVideos').textContent = DATA.meta.videoCount;
   $('#placeTabCount').textContent = DATA.meta.placeCount;
