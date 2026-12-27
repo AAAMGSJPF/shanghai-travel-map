@@ -18,6 +18,44 @@
   let lastFocusGallery = null;
   let lastFocusLight = null;
   let lastFocusAbout = null;
+  // ————————————————————————— 一天一段故事：编辑配置 —————————————————————————
+  // 每一站引用真实路线 id、真实地点相册与真实照片 id；故事只负责串联高光，不改写任何轨迹/统计。
+  const STORIES = [
+    {
+      date:'2026-08-21', day:'01', weekday:'周五', accent:'#ffc56d', cover:'assets/camera/thumbs/c0005.jpg',
+      title:'从动物王国到天际线',
+      summary:'午间在野生动物园看飞鸟走兽，入夜走向陆家嘴，等玻璃幕墙亮起蓝调与霓虹。',
+      beats:[
+        { route:'r01', title:'清晨抵达，先向临港出发', text:'06:34 的顺风车订单，从浦东机场指向临港的住处。订单只有上下车点与订单信息，没有行驶轨迹，却替这趟旅程写下了开场。', place:'pudong-airport', media:'p0038' },
+        { route:'t14', title:'午后，把镜头交给动物们', text:'从人民西路走到野生动物园地铁站。随后相机在园里留下 53 张调色成片：犀鸟的黄、火烈鸟的粉、小熊猫的棕，都是午后的颜色。', place:'wildlife-park', media:'c0005' },
+        { route:'t16', title:'蓝调落下，陆家嘴亮起来', text:'从花园石桥路走到陆家嘴。天色从浅蓝沉入靛青，东方明珠与玻璃幕墙相继亮灯；相机在 18:24–19:03 之间留下 16 张暮色与夜色。', place:'lujiazui-night', media:'c0044' }
+      ]
+    },
+    {
+      date:'2026-08-22', day:'02', weekday:'周六', accent:'#59dfc4', cover:'assets/camera/thumbs/c0068.jpg',
+      title:'从千年器物到霓虹夜展',
+      summary:'上博东馆的青铜与金饰、米哈游园区的蓝色展墙，最后落在叠彩路的霓虹夜色里。',
+      beats:[
+        { route:'t22', title:'在博物馆里，把脚步放慢', text:'从丁香路走进上海博物馆东馆。青铜的绿、金银的亮、书画的留白，在展柜灯下各有层次；相机在这里留下 58 张成片。', place:'museum-east', media:'c0068' },
+        { route:'t24', title:'穿过展厅，走进玩家客厅', text:'从宜山路走到米哈游园区北楼。蓝色展墙、手办与游戏手柄，把午后的展陈染成年轻而清透的颜色。', place:'mihoyo', media:'c0099' },
+        { route:'t27', title:'夜色里，霓虹替展品发光', text:'从苍梧路走到桂林公园地铁站，夜晚属于叠彩路主题展。冷青色光翼掠过花丛，机甲与流光成了这一天的压轴。', place:'diecai', media:'c0116' }
+      ]
+    },
+    {
+      date:'2026-08-23', day:'03', weekday:'周日', accent:'#ff9fb4', cover:'assets/thumbs/p0371.jpg',
+      title:'穿过老街，走到外滩夜色',
+      summary:'从四行仓库的历史砖墙，到南京东路的二次元人潮，再沿外滩灯光走到深夜的顺风车。',
+      beats:[
+        { route:'t06', title:'在四行仓库，读一段城市记忆', text:'午后的脚步停在光复路四行仓库。老墙、纪念墙与展陈，让这趟旅行从风景走进历史。', place:'sihang', media:'p0250' },
+        { route:'t08', title:'南京东路，另一种年轻的心跳', text:'从国庆路、曲阜路一路走到南京东路。百联ZX的卡通招牌、橱窗与人群，把这条老街变成二次元的游乐场。', place:'bailian', media:'p0276' },
+        { route:'t10', title:'外滩夜色，隔江与高楼相望', text:'从江西南路走到金陵东路码头。入夜后，外滩的暖金建筑与对岸陆家嘴的冷蓝灯光遥相呼应，恰好与前一天的视角互换。', place:'bund', media:'p0371' },
+        { route:'r02', title:'23:57，一趟顺风车为旅程收尾', text:'从海仑宾馆停车场北侧到虹桥机场 T1：顺风车-独享高档车，39.8 元，已完成并已部分退款。订单没有行驶轨迹，却替三天的故事写下最后一站。', place:'hongqiao', media:'p0437' }
+      ]
+    }
+  ];
+  window.SH_STORIES = STORIES;
+  const STORY_INTERVAL = 7600;
+  const story = { dayIndex:null, beat:0, playing:false, timer:null };
 
   // ————————————————————————————— 地图 —————————————————————————————
   const map = L.map('map', { zoomControl:false, attributionControl:false, minZoom:10, maxZoom:20, zoomSnap:0.25, wheelPxPerZoomLevel:90, preferCanvas:false });
@@ -157,6 +195,8 @@
 
   function selectRoute(id, fly, fromMap) {
     const meta = routeMeta[id]; if (!meta) return;
+    // 在故事里直接点地图线，视作接管地图：退出自动故事，保留刚选中的这段路线。
+    if (story.dayIndex !== null && fromMap) leaveStory(false);
     state.selected = id;
     $$('.route-card').forEach(b => { const on = b.dataset.route === id; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const rel = b.parentElement.querySelector('.related'); if (rel) rel.hidden = !on || !rel.childElementCount; });
     DATA.tracks.forEach(t => routeLayers[t.id].setStyle(t.id === id ? Object.assign({}, baselineStyle(t), {opacity:0}) : Object.assign({}, baselineStyle(t), {opacity:.2, weight:2.3})));
@@ -225,9 +265,11 @@
   $('#placeTabCount').textContent = DATA.meta.placeCount;
 
   function switchTab(name) {
+    if (story.dayIndex !== null && name !== 'stories') leaveStory(false);
     $$('.tab').forEach(tab => { const on=tab.dataset.tab===name; tab.classList.toggle('is-active',on); tab.setAttribute('aria-selected',on?'true':'false'); });
     $('#panelRoutes').hidden = name !== 'routes';
     $('#panelPlaces').hidden = name !== 'places';
+    $('#panelStories').hidden = name !== 'stories';
     $('#sidebarScroll').scrollTop = 0;
   }
   $$('.tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
@@ -240,7 +282,7 @@
   $('#drawerOpen').setAttribute('aria-expanded','false');
   window.addEventListener('resize', () => { if (window.innerWidth > 860) closeDrawer(); });
 
-  $('#overviewTop').addEventListener('click', () => { clearSelection(true); if (window.innerWidth<=860) closeDrawer(); });
+  $('#overviewTop').addEventListener('click', () => { leaveStory(false); clearSelection(true); if (window.innerWidth<=860) closeDrawer(); });
   $('#labelsToggle').setAttribute('aria-pressed', state.labels ? 'true' : 'false');
   $('#labelsToggle').addEventListener('click', e => {
     state.labels = !state.labels;
@@ -248,6 +290,120 @@
     labels.setOpacity(state.labels ? .92 : 0);
     e.currentTarget.setAttribute('aria-pressed', state.labels ? 'true':'false');
   });
+
+  // ————————————————————————————— 一天一段故事：侧栏章节 & 地图游览 —————————————————————————————
+  const storyDeck = $('#storyDeck'), storyList = $('#storyList');
+  function buildStoryList() {
+    storyList.innerHTML = STORIES.map((ch, i) => {
+      const camCount = DATA.media.filter(m => m.graded && m.taken.slice(0,10) === ch.date).length;
+      const routeCount = DATA.tracks.filter(t => t.date === ch.date).length;
+      const meta = ch.beats.length + ' 站 · ' + (camCount ? camCount + ' 张相机调色' : routeCount + ' 段记录');
+      return '<button type="button" class="story-card" style="--story:' + ch.accent + ';--i:' + i + '" data-story-start="' + i + '" aria-label="' + esc('第 ' + (i+1) + ' 天 ' + ch.date + '，' + ch.title + '，' + ch.summary) + '">' +
+        '<span class="story-card-cover"><img src="' + esc(ch.cover) + '" alt="" loading="lazy"><span class="story-card-day">DAY ' + ch.day + '</span></span>' +
+        '<span class="story-card-body"><span class="story-card-date">' + ch.date.slice(5).replace('-','.') + ' · ' + ch.weekday + ' · 第 ' + (i+1) + ' 天</span><span class="story-card-title">' + esc(ch.title) + '</span><span class="story-card-summary">' + esc(ch.summary) + '</span><span class="story-card-foot"><span class="story-card-meta">' + esc(meta) + '</span><span class="story-card-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7V5z"/></svg>播放这一天</span></span></span></button>';
+    }).join('');
+  }
+  function currentStory() { return story.dayIndex === null ? null : STORIES[story.dayIndex]; }
+  function updateStoryCards() {
+    $$('#storyList .story-card').forEach(card => {
+      const on = story.dayIndex !== null && Number(card.dataset.storyStart) === story.dayIndex;
+      card.classList.toggle('is-active', on); card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function updateStoryTransport() {
+    const on = story.playing;
+    $('#storyPlayIcon').setAttribute('d', on ? 'M8 6v12M16 6v12' : 'M8 5l11 7-11 7V5z');
+    const label = story.ended ? '重新播放这一天' : on ? '暂停自动播放' : '继续自动播放';
+    const btn = $('#storyPlay'); btn.setAttribute('aria-label', label); btn.title = label;
+    btn.classList.toggle('is-playing', on);
+  }
+  function armStoryClock(reset) {
+    clearTimeout(story.timer); story.timer = null;
+    const bar = $('#storyTimerFill');
+    if (reset) {
+      story.remaining = STORY_INTERVAL;
+      bar.style.animation = 'none'; void bar.offsetWidth;
+      bar.style.animation = 'storyTimerFill ' + STORY_INTERVAL + 'ms linear forwards';
+    }
+    bar.style.animationPlayState = story.playing ? 'running' : 'paused';
+    if (story.playing) {
+      const now = performance.now(); story.startedAt = now; story.deadline = now + story.remaining;
+      story.timer = setTimeout(() => { story.timer = null; goStory(1, true); }, story.remaining);
+    }
+    updateStoryTransport();
+  }
+  function toggleStoryPlay() {
+    if (story.dayIndex === null) return;
+    if (story.ended) {
+      story.ended = false; story.playing = true; story.beat = 0; renderStoryBeat(true); return;
+    }
+    if (story.playing) {
+      clearTimeout(story.timer); story.timer = null;
+      story.remaining = Math.max(80, story.deadline - performance.now());
+      story.playing = false; $('#storyTimerFill').style.animationPlayState = 'paused';
+      updateStoryTransport(); return;
+    }
+    story.playing = true; armStoryClock(false);
+  }
+  function goStory(delta, auto) {
+    if (story.dayIndex === null) return;
+    const ch = currentStory(), next = story.beat + delta;
+    if (auto && next >= ch.beats.length) {
+      // 自动播完最后一站：停在结尾，图标变成“重播”，不无限循环打扰阅读。
+      clearTimeout(story.timer); story.timer = null; story.playing = false; story.ended = true; story.remaining = 0;
+      updateStoryTransport(); return;
+    }
+    story.ended = false; story.beat = (next + ch.beats.length) % ch.beats.length;
+    renderStoryBeat(true);
+  }
+  function renderStoryBeat(fly) {
+    const ch = currentStory(); if (!ch) return;
+    const beat = ch.beats[story.beat], t = DATA.tracks.find(x => x.id === beat.route), place = DATA.places.find(p => p.id === beat.place);
+    const media = beat.media ? DATA.media.find(m => m.id === beat.media) : null;
+    if (!t || !place) { leaveStory(false); return; }
+    storyDeck.style.setProperty('--story', ch.accent);
+    const img = $('#storyImage'); img.src = media ? media.thumb : place.cover; img.alt = media ? media.placeName + ' · 故事照片' : place.name + ' 相册封面';
+    $('#storyMediaTag').textContent = media ? (media.kind === 'video' ? '现场视频' : media.graded ? '相机调色' : '现场实拍') : place.name;
+    $('#storyKicker').textContent = 'DAY ' + ch.day + ' · ' + ch.date.slice(5).replace('-','.') + ' ' + ch.weekday + ' · 第 ' + (story.beat+1) + ' 站 / 共 ' + ch.beats.length + ' 站';
+    $('#storyDots').innerHTML = ch.beats.map((_, i) => '<i class="' + (i === story.beat ? 'is-on' : i < story.beat ? 'is-done' : '') + '"></i>').join('');
+    $('#storyTitle').textContent = beat.title;
+    $('#storyText').textContent = beat.text;
+    const rm = routeMeta[t.id]; $('#storyRouteChip').textContent = (t.mode === 'ride' ? 'TRIP ' : 'ROUTE ') + (rm.idx < 10 ? '0' : '') + rm.idx;
+    $('#storyRouteName').textContent = t.time + ' · ' + t.title;
+    $('#storyPhotos').dataset.place = place.id; $('#storyPhotos').setAttribute('aria-label', '打开「' + place.name + '」相册，查看这一站的照片');
+    $('#storyPhotosLabel').textContent = media && media.graded ? '看这一站的调色成片' : '看这一站的照片';
+    $('#storyMedia').dataset.place = place.id; $('#storyMedia').setAttribute('aria-label', '打开「' + place.name + '」相册'); $('#storyMedia').title = '打开「' + place.name + '」相册';
+    selectRoute(beat.route, fly, false);
+    armStoryClock(true);
+  }
+  function startStory(index) {
+    const ch = STORIES[index]; if (!ch) return;
+    switchTab('stories');
+    clearTimeout(story.timer); story.timer = null;
+    story.dayIndex = index; story.beat = 0; story.remaining = STORY_INTERVAL; story.ended = false;
+    story.playing = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    document.body.classList.add('story-mode'); storyDeck.hidden = false;
+    updateStoryCards(); renderStoryBeat(true);
+  }
+  function leaveStory(clearRoute) {
+    const wasActive = story.dayIndex !== null;
+    clearTimeout(story.timer); story.timer = null;
+    story.dayIndex = null; story.beat = 0; story.playing = false; story.ended = false; story.remaining = STORY_INTERVAL;
+    storyDeck.hidden = true; document.body.classList.remove('story-mode');
+    const bar = $('#storyTimerFill'); bar.style.animation = 'none'; bar.style.animationPlayState = 'paused';
+    updateStoryCards(); updateStoryTransport();
+    if (wasActive && clearRoute) clearSelection(true);
+  }
+  buildStoryList();
+  updateStoryCards();
+  storyList.addEventListener('click', e => { const card = e.target.closest('[data-story-start]'); if (card) startStory(Number(card.dataset.storyStart)); });
+  $('#storyOpen').addEventListener('click', () => { switchTab('stories'); if (window.innerWidth <= 860) openDrawer(); });
+  $('#storyExit').addEventListener('click', () => leaveStory(true));
+  $('#storyPrev').addEventListener('click', () => goStory(-1, false));
+  $('#storyNext').addEventListener('click', () => goStory(1, false));
+  $('#storyPlay').addEventListener('click', toggleStoryPlay);
+  $('#storyPhotos').addEventListener('click', e => { const id = e.currentTarget.dataset.place; if (id) openGallery(id); });
+  $('#storyMedia').addEventListener('click', e => { const id = e.currentTarget.dataset.place; if (id) openGallery(id); });
 
   // ————————————————————————————— 地点相册 —————————————————————————————
   const galleryModal = $('#galleryModal');
@@ -260,6 +416,7 @@
   }
   function openGallery(placeId) {
     const p = DATA.places.find(x => x.id === placeId); if (!p) return;
+    if (story.dayIndex !== null && story.playing) toggleStoryPlay();
     clearTimeout(galleryCloseTimer);
     state.galleryPlace = p; state.galleryFilter = 'all'; state.galleryItems = sortedMedia(p);
     if (local.feedback && local.feedback.placeId !== p.id) local.feedback = null;
@@ -744,6 +901,10 @@
       if (e.key === 'Escape') { e.preventDefault(); aboutModal.hidden=true; }
       else if (e.key === 'Tab') trapFocus(e, aboutModal);
       return;
+    }
+    if (story.dayIndex !== null && !document.body.classList.contains('drawer-open')) {
+      if (e.key === 'Escape') { e.preventDefault(); leaveStory(true); return; }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT','TEXTAREA','SELECT'].includes((e.target.tagName||'').toUpperCase())) { e.preventDefault(); goStory(e.key === 'ArrowLeft' ? -1 : 1, false); return; }
     }
     if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) closeDrawer();
   });

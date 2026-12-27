@@ -25,13 +25,14 @@
       <p class="brand-lead">从临港到外滩，从博物馆到徐汇街区。把步行、驾车和顺风车的足迹，放回同一张地图重看这趟旅程。</p>
       <div class="stats" aria-label="内容统计">
         <div><b id="statRoutes">30</b><span>段出行记录</span></div>
-        <div><b id="statPhotos">525</b><span>张实拍与调色</span></div>
+        <div><b id="statPhotos">571</b><span>张实拍与调色</span></div>
         <div><b id="statVideos">22</b><span>段现场视频</span></div>
       </div>
     </header>
     <div class="tabs" role="tablist" aria-label="浏览方式">
       <button class="tab is-active" id="tabRoutes" role="tab" aria-selected="true" aria-controls="panelRoutes" data-tab="routes">轨迹时间线</button>
       <button class="tab" id="tabPlaces" role="tab" aria-selected="false" aria-controls="panelPlaces" data-tab="places">影像地点 <span class="tab-count" id="placeTabCount">19</span></button>
+      <button class="tab tab-story" id="tabStories" role="tab" aria-selected="false" aria-controls="panelStories" data-tab="stories"><span class="tab-star" aria-hidden="true">✦</span>故事游览</button>
     </div>
     <div class="sidebar-scroll" id="sidebarScroll">
       <section id="panelRoutes" role="tabpanel" aria-labelledby="tabRoutes">
@@ -40,6 +41,15 @@
       <section id="panelPlaces" role="tabpanel" aria-labelledby="tabPlaces" hidden>
         <p class="section-hint">按拍摄时间排序。点开地点，查看这里拍下的全部照片与视频。</p>
         <div id="placesList" class="place-list"></div>
+      </section>
+      <section id="panelStories" role="tabpanel" aria-labelledby="tabStories" hidden>
+        <div class="story-intro">
+          <span class="story-overline">THREE DAYS · THREE STORIES</span>
+          <h2>一天，一段故事</h2>
+          <p>选一天，跟着镜头与地图慢慢走。每一站会自动切换，也可以暂停、回看或随时退出。</p>
+        </div>
+        <div id="storyList" class="story-list"></div>
+        <p class="story-footnote"><span aria-hidden="true">✦</span> 从 10 个精选瞬间，重读 3 天的上海漫游</p>
       </section>
     </div>
     <footer class="sidebar-foot">
@@ -57,6 +67,9 @@
       </button>
       <div class="map-chip"><span class="live-dot"></span><span>卫星影像</span><i></i><span>上海 · 2026 夏</span></div>
       <div class="top-actions">
+        <button class="glass-btn story-launch" id="storyOpen" title="一天一段故事：跟着时间线游览三天" aria-label="打开故事游览">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16v4M17 18h4"/></svg><span>故事游览</span>
+        </button>
         <button class="glass-btn" id="labelsToggle" aria-pressed="false" title="按需显示或隐藏路名标注">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7-3 9 5-8 4-8-6zm3 5v8m6-4v6m5-7v7"/></svg><span>路名</span>
         </button>
@@ -74,6 +87,28 @@
       <b>卫星底图未加载</b><span>请检查网络后刷新；已下载的相册、照片和视频预览仍可离线打开。</span>
     </div>
     <div class="map-brief" id="mapBrief" aria-live="polite" hidden></div>
+    <section class="story-deck" id="storyDeck" aria-label="一天一段故事 · 游览控制" hidden>
+      <div class="story-progress" aria-hidden="true"><i id="storyTimerFill"></i></div>
+      <button type="button" class="story-media" id="storyMedia" title="打开这一站的相册" aria-label="打开这一站的照片">
+        <img id="storyImage" src="" alt="">
+        <span class="story-media-tag" id="storyMediaTag">相机调色</span>
+      </button>
+      <div class="story-copy" id="storyCopy" aria-live="polite">
+        <div class="story-kicker"><span id="storyKicker">DAY 01 · 第 1 站 / 共 3 站</span><span class="story-dots" id="storyDots" aria-hidden="true"></span></div>
+        <h2 class="story-title" id="storyTitle"></h2>
+        <p class="story-text" id="storyText"></p>
+        <div class="story-route-line"><span class="story-route-chip" id="storyRouteChip"></span><span class="story-route-name" id="storyRouteName"></span></div>
+      </div>
+      <div class="story-controls">
+        <button type="button" class="story-exit" id="storyExit" title="退出故事游览">退出</button>
+        <div class="story-transport">
+          <button type="button" class="story-round" id="storyPrev" aria-label="上一站" title="上一站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="story-round story-play" id="storyPlay" aria-label="暂停自动播放" title="暂停自动播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="storyPlayIcon" d="M8 6v12M16 6v12"/></svg></button>
+          <button type="button" class="story-round" id="storyNext" aria-label="下一站" title="下一站"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+        </div>
+        <button type="button" class="story-photos" id="storyPhotos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"/><circle cx="12" cy="13.4" r="3.1"/></svg><span id="storyPhotosLabel">看这一站的照片</span><b aria-hidden="true">↗</b></button>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -144,16 +179,17 @@
       </ul>
       <h3>② 照片：手机定位相册 + 相机 RAW 调色</h3>
       <p>原有手机相册保留 <b>403 张</b>：其中 <b>400 张</b>实拍带 GPS，经位置聚类和人工校正归为 <b>18 个地点</b>；另有 <b>3 张</b>浦东机场连拍缺失定位，按相邻时间与拍摄内容并入机场相册。其中24张原始 EXIF 定位在上海科技馆附近，经现场确认实际拍于<b>米哈游英业达园区</b>，已并入该地点并改用园区坐标；原始 EXIF 仍保留在元数据中。照片时间均为 EXIF 的本地拍摄时间（UTC+8）。</p>
-      <p>2026-12-27 又从 8 月 21、22 日的 <b>Sony ILCE-6300 ARW 原始片</b>（共362张，无可用GPS）中精选 <b>122 张</b>显影调色并导入，按拍摄时间排序。以地标、时段和画面将 RAW 归到：上海野生动物园40张、陆家嘴13张（新增“陆家嘴 · 暮色与夜景”地点）、上海博物馆东馆40张、米哈游园区21张、叠彩路主题展8张；连同手机相册共 <b>525 张照片、19 个地点</b>。相机成片带「相机调色」标记，灯箱保留拍摄时间、机型、ISO、焦距、快门；未调色的原始 ARW 未改，那两天文件夹里的19张JPG及此前手机相册未再处理。</p>
+      <p>2026-12-27 又从 8 月 21、22 日的 <b>Sony ILCE-6300 ARW 原始片</b>（共362张，无可用GPS）中分两轮精选 <b>168 张</b>显影调色并导入，按拍摄时间排序；首轮 c0001–c0122 编号保留，第二轮 c0123–c0168 继续补选。以地标、时段和画面将 RAW 归到：上海野生动物园53张、陆家嘴16张（新增“陆家嘴 · 暮色与夜景”地点）、上海博物馆东馆58张、米哈游园区31张、叠彩路主题展10张；连同手机相册共 <b>571 张照片、19 个地点</b>。相机成片带「相机调色」标记，灯箱保留拍摄时间、机型、ISO、焦距、快门；未调色的原始 ARW 未改，那两天文件夹里的19张JPG及此前手机相册未再处理。</p>
       <h3>③ 视频：现场短视频 + 720p 预览</h3>
       <p><b>22 段</b>现场视频纳入相册，其中 21 段带位置标签；1 段微信短视频无定位，按相邻照片与画面并入静安体育中心。为便于浏览器直接播放，另生成 720p H.264/AAC 预览，原始 4K/HEVC 文件没有改动。</p>
       <h3>④ 哪些素材没有上图</h3>
       <p>素材夹共 491 个文件。54 张非实拍截图/导出图、9 张上海以外行程照片、2 段屏幕录制和 1 段外地视频（共 66 件）未放进地点相册；其中 3 段视频是屏幕录制，不属于现场拍摄。</p>
       <h3>⑤ 打开方式</h3>
       <p>手机或其他电脑可直接打开公网 HTTPS 地址 <code>https://aaamgsjpf.github.io/shanghai-travel-map/</code>；离线时可用现代浏览器直接打开 <code>index.html</code>，但要连同整个 assets 文件夹。相册与照片预览不依赖网络；<b>卫星底图与路名瓦片需要联网</b>，由浏览器向高德地图加载。本页不含任何 API key。</p>
+      <p><b>一天一段故事</b>：侧栏「故事游览」或地图右上角的金色入口把三天串成三章、共10个精选瞬间。点「播放这一天」会按站自动切换地图路线与故事卡（约7.6秒一站），可暂停、上一站/下一站、重播或退出；也支持方向键切换、Esc退出。每站的照片按钮直接打开对应相册。故事是按真实路线、地点与成片写的编辑叙事，不新增或改写轨迹、统计；暂停或退出不会改变内置数据。</p>
       <h3>⑥ 添加自己的照片 / 视频</h3>
       <p>打开任意地点相册，点「添加照片 / 视频」即可把本机的照片或视频加入该地点。浏览器会先校验文件能否解码，再保存到这个浏览器（IndexedDB）中；刷新或重新打开页面仍会显示，手动加入的条目带「手动加入」标记。这些内容<b>只保存在当前电脑的当前浏览器</b>，不会写回原始素材目录、不会上传，也不会随文件复制给其他设备。可随时移除手动加入的条目；移除只影响本机浏览器里的副本。</p>
-      <p>照片上限 50 MB、视频上限 1 GB，实际还受浏览器可用存储空间限制。网页不能解码的格式（例如部分 HEIC HEVC 文件）会被跳过并给出提示。内置的 525 张照片（403 张原相册 + 122 张相机 RAW 调色）和 22 段视频不受其他浏览器中手动添加的影响。</p>
+      <p>照片上限 50 MB、视频上限 1 GB，实际还受浏览器可用存储空间限制。网页不能解码的格式（例如部分 HEIC HEVC 文件）会被跳过并给出提示。内置的 571 张照片（403 张原相册 + 168 张相机 RAW 调色）和 22 段视频不受其他浏览器中手动添加的影响。</p>
       <div class="about-foot">地图底图：高德地图卫星影像／路网标注 · 地点名称参考 OpenStreetMap 与照片画面 · 轨迹、统计原值来自高德历史截图</div>
     </div>
   </section>
